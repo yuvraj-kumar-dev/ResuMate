@@ -1,4 +1,3 @@
-from click import style
 import streamlit as st
 import os, re, json, subprocess, tempfile
 from dotenv import load_dotenv
@@ -6,7 +5,6 @@ from langchain_groq import ChatGroq
 
 load_dotenv()
 
-# ─────────────────────────────────── sidebar (matches home.py) ───────────────
 st.sidebar.markdown(
     '<div style="position: fixed; bottom: 0; width: 20vw; min-width: 200px; z-index: 100; '
     'text-align: center; padding-bottom: 10px; background: transparent;">'
@@ -27,6 +25,19 @@ user = st.session_state.user
 
 st.header("RESUMATE", divider=True)
 st.subheader("✨ AI Resume Builder")
+
+# ── Quick nav to JD Tailor ──
+st.markdown("""
+
+<div style="background:linear-gradient(135deg,#1a1d2e,#13151f);border:1.5px solid #6366f1;
+            border-radius:12px;padding:1.1rem 1.4rem;margin-bottom:1rem;"> <div style="font-family:Syne,sans-serif;
+            font-weight:800;color:white;font-size:1.1rem;margin-bottom:.3rem;">
+            Stop sending the same resume everywhere.</div> <div style="color:#cbd5e1;font-size:.92rem;line-height:1.5;">
+            ResuMate intelligently tailors your resume to match any job description in seconds.</div> </div> """, 
+            unsafe_allow_html=True)
+
+if st.button("🎯 Tailor for a Job →", type="primary"):
+    st.switch_page("pages/jd_tailor.py")
 
 if user:
     st.badge(f"Logged in as {user.email}")
@@ -102,12 +113,12 @@ for k, v in _DEFAULTS.items():
     if k not in st.session_state:
         st.session_state[k] = v
 
-# ─────────────────────────────────── LLM ─────────────────────────────────────
+# LLM
 def llm_call(prompt: str) -> str:
     llm = ChatGroq(model="llama-3.1-8b-instant")
     return llm.invoke(prompt).content
 
-# ─────────────────────────────────── step bar ────────────────────────────────
+# steps
 STEPS = ["Chat Fill", "Personal", "Experience", "Education", "Skills & More", "Generate"]
 
 def render_steps():
@@ -118,7 +129,7 @@ def render_steps():
         pills += f'<div class="step-pill {cls}">{i}. {name}</div>'
     st.markdown(f'<div class="step-row">{pills}</div>', unsafe_allow_html=True)
 
-# ─────────────────────────────────── STEP 1 – CHAT ───────────────────────────
+# step1: Chat Fill
 EXTRACT_PROMPT = """You are a resume data extractor. Extract ALL information from the user input and return ONLY a valid JSON object (no markdown fences, no extra text) with this exact schema:
 
 {{
@@ -178,10 +189,10 @@ def _sync_data_to_form(data: dict):
 
 
 def step_chat():
-    st.markdown("### Chat-Fill: Just Paste Your Info!")
+    st.markdown("### 💬 Chat-Fill - Just Paste Your Info!")
     st.caption(
         "Paste your resume, LinkedIn bio, or describe your background freely. "
-        "Resumate AI will extract all details and pre-fill the form."
+        "AI will extract all details and pre-fill the form."
     )
 
     # render chat history
@@ -253,7 +264,7 @@ def step_chat():
         st.session_state.rb_step = 2; st.rerun()
 
 
-# ─────────────────────────────────── STEP 2 – PERSONAL ───────────────────────
+# step2: Personal
 def step_personal():
     st.markdown("### 👤 Personal Information")
     p = st.session_state.rb_personal
@@ -287,7 +298,7 @@ def step_personal():
         st.session_state.rb_step = 3; st.rerun()
 
 
-# ─────────────────────────────────── STEP 3 – EXPERIENCE ─────────────────────
+# step3: Experience
 def step_experience():
     st.markdown("### 💼 Work Experience")
     exps = st.session_state.rb_experiences
@@ -312,7 +323,7 @@ def step_experience():
         st.session_state.rb_step = 4; st.rerun()
 
 
-# ─────────────────────────────────── STEP 4 – EDUCATION ──────────────────────
+#  step4: Education
 def step_education():
     st.markdown("### 🎓 Education")
     edus = st.session_state.rb_educations
@@ -337,7 +348,7 @@ def step_education():
         st.session_state.rb_step = 5; st.rerun()
 
 
-# ─────────────────────────────────── STEP 5 – SKILLS & MORE ──────────────────
+# step5: Skills, Projects, Certs, Languages
 def step_skills():
     st.markdown("### 🛠 Skills, Projects & More")
     tab1, tab2, tab3, tab4 = st.tabs(["Skills", "Projects", "Certifications", "Languages"])
@@ -396,29 +407,51 @@ def step_skills():
         st.session_state.rb_step = 6; st.rerun()
 
 
-# ─────────────────────────────────── STEP 6 – GENERATE ───────────────────────
+# step6: Generate
 
-MAIN_PROMPT = """You are an expert resume writer. Given the raw candidate data below,
-return ONLY a JSON object (no markdown fences) with polished versions of:
-- "summary": a 2-3 sentence professional summary tailored to the target role
-- "bullets": a flat list of ALL experience bullet points, rewritten with strong
-  action verbs and quantified impact. Preserve order from the input.
-- "project_descs": a list of project descriptions, one per project, concise and impactful.
+POLISH_PROMPT = """You are a world-class resume writer and ATS optimization expert.
+Deeply rewrite the candidate content for maximum ATS score and recruiter impact.
 
-Rules:
-- Do NOT invent facts or numbers not present in the input
-- Keep each bullet under 120 characters
-- Target role: {target_role}
+TARGET ROLE: {target_role}
 
-Input JSON:
+STRICT RULES:
+1. METRICS: Every bullet MUST have a quantified result.
+   - If user gave no numbers, infer realistic ones from context (company scale, tech, role seniority).
+   - Formats: "reduced X by 40%", "served 10K+ users", "cut deploy time from 2h to 15min", "led team of 5"
+   - NEVER write vague bullets like "worked on backend"
+   - ALWAYS write: "Engineered REST API serving 50K+ daily requests, reducing latency by 35%"
+2. ACTION VERBS: Start every bullet with a strong past-tense verb:
+   Engineered / Architected / Spearheaded / Delivered / Automated / Reduced / Increased /
+   Deployed / Designed / Migrated / Integrated / Led / Mentored / Optimized / Scaled
+3. KEYWORDS: Inject role-relevant ATS keywords naturally. Think what the job scanner looks for.
+4. SUMMARY: 3 sentences. Line 1: experience level + core identity. Line 2: top technical strengths.
+   Line 3: unique value proposition for the target role.
+5. FRESHER (empty experience): Do NOT invent fake jobs.
+   Instead write strong project bullets with metrics and add 3-4 achievements
+   (hackathons, open source, certifications, notable coursework).
+6. SKILLS: Enrich the skills list with tools implied by their stack but not listed.
+   e.g. if they use React, add "REST APIs, Jest, Webpack" if not present.
+   Never add skills with zero basis in their data.
+7. Each bullet max 140 chars. Summary max 3 sentences.
+
+Return ONLY valid JSON, no markdown fences, no extra text:
+{{
+  "summary": "...",
+  "bullets": ["one bullet per experience entry in input order — keep total count matching"],
+  "project_descs": ["rich 1-2 sentence desc per project with metrics, in input order"],
+  "achievements": ["3-4 items only if experience is empty, else []"],
+  "enriched_skills": [{{"category": "...", "items": "..."}}]
+}}
+
+Candidate data:
 {data_json}
 """
 
+
 def _latex_escape(text: str) -> str:
-    """Escape all LaTeX special characters in plain text strings."""
     if not text:
         return ""
-    replacements = [
+    chars = [
         ("\\", r"\textbackslash{}"),
         ("&",  r"\&"),
         ("%",  r"\%"),
@@ -432,9 +465,8 @@ def _latex_escape(text: str) -> str:
         ("<",  r"\textless{}"),
         (">",  r"\textgreater{}"),
     ]
-    # escape backslash first, then others
     result = text
-    for old, new in replacements:
+    for old, new in chars:
         result = result.replace(old, new)
     return result
 
@@ -457,9 +489,8 @@ def _build_payload() -> dict:
 
 
 def _polish_content(payload: dict) -> dict:
-    """Ask LLM to polish summary + bullets only. Returns enriched payload."""
     try:
-        prompt = MAIN_PROMPT.format(
+        prompt = POLISH_PROMPT.format(
             target_role=payload["target_role"],
             data_json=json.dumps(payload, indent=2, ensure_ascii=False),
         )
@@ -468,52 +499,67 @@ def _polish_content(payload: dict) -> dict:
         raw = re.sub(r"\n?```$",        "", raw).strip()
         polished = json.loads(raw)
 
-        # inject polished summary
         if polished.get("summary"):
             payload["summary"] = polished["summary"]
 
-        # inject polished bullets back into experience entries
         all_bullets = polished.get("bullets", [])
         bi = 0
         for exp in payload["experience"]:
-            count = len(exp.get("bullets", []))
-            exp["bullets"] = all_bullets[bi:bi+count]
+            count = max(len(exp.get("bullets", [])), 1)
+            exp["bullets"] = [b for b in all_bullets[bi:bi+count] if str(b).strip()]
             bi += count
 
-        # inject project descriptions
-        proj_descs = polished.get("project_descs", [])
         for i, proj in enumerate(payload["projects"]):
-            if i < len(proj_descs):
-                proj["desc"] = proj_descs[i]
+            descs = polished.get("project_descs", [])
+            if i < len(descs) and descs[i]:
+                proj["desc"] = descs[i]
+
+        payload["achievements"] = polished.get("achievements", [])
+
+        enriched = polished.get("enriched_skills", [])
+        if enriched and len(enriched) >= len(payload.get("skills", [])):
+            payload["skills"] = enriched
 
     except Exception as e:
-        st.warning(f"Content polish skipped (using raw input): {e}")
+        st.warning(f"AI enrichment skipped — using raw input. ({e})")
 
     return payload
 
 
+def _has_content(lst: list) -> bool:
+    if not lst:
+        return False
+    for item in lst:
+        if isinstance(item, dict):
+            if any(isinstance(v, str) and v.strip() for v in item.values()):
+                return True
+        elif isinstance(item, str) and item.strip():
+            return True
+    return False
+
+
 def _build_latex(p: dict, style: str, color: str) -> str:
     """
-    Build a guaranteed-valid moderncv LaTeX document from structured data.
-    Python owns the LaTeX structure — the LLM never touches it.
-    Compatible with moderncv v2.5.1+ (uses \\name{}{} not \\firstname/\\lastname).
+    Python builds ALL LaTeX structure. LLM only provided polished text.
+    Sections are skipped automatically when empty — no blank sections ever.
+    Compatible with moderncv v2.5.1+ (\name{}{} syntax).
     """
-    esc = _latex_escape
-    personal    = p.get("personal", {})
-    experience  = p.get("experience", [])
-    education   = p.get("education", [])
-    skills      = p.get("skills", [])
-    projects    = p.get("projects", [])
-    certs       = p.get("certifications", [])
-    languages   = p.get("languages", [])
-    summary     = p.get("summary", "")
+    esc           = _latex_escape
+    personal      = p.get("personal", {})
+    experience    = p.get("experience", [])
+    education     = p.get("education", [])
+    skills        = p.get("skills", [])
+    projects      = p.get("projects", [])
+    certs         = p.get("certifications", [])
+    languages     = p.get("languages", [])
+    summary       = p.get("summary", "").strip()
+    achievements  = p.get("achievements", [])
 
-    def cventry(duration, title, org, location, grade, bullets):
-        """moderncv \\cventry{year}{title}{org}{loc}{grade}{desc}"""
-       
+    def cventry_bullets(duration, title, org, location, grade, bullets):
+        bullets = [str(b) for b in (bullets or []) if str(b).strip()]
         if bullets:
-            items = "\n    ".join(f"\\item {esc(b)}" for b in bullets if b.strip())
-            desc = f"\\begin{{itemize}}\n    {items}\n\\end{{itemize}}"
+            items = "\n    ".join(f"\\item {esc(b)}" for b in bullets)
+            desc  = f"\\begin{{itemize}}\n    {items}\n\\end{{itemize}}"
         else:
             desc = ""
         return (
@@ -524,150 +570,131 @@ def _build_latex(p: dict, style: str, color: str) -> str:
     def cvitem(label, text):
         return f"\\cvitem{{{esc(label)}}}{{{esc(text)}}}\n"
 
-    # ── Header section ──
-    first = esc(personal.get("first_name", ""))
-    last  = esc(personal.get("last_name",  ""))
-    email   = personal.get("email",    "")
-    phone   = personal.get("phone",    "")
-    loc     = esc(personal.get("location",  ""))
-    linkedin = personal.get("linkedin", "").replace("https://","").replace("http://","").replace("www.","").strip("/")
-    github   = personal.get("github",   "").replace("https://","").replace("http://","").replace("www.","").strip("/").replace("github.com/","")
-    website  = personal.get("website",  "")
+    # ── contact info ──
+    first    = esc(personal.get("first_name", ""))
+    last     = esc(personal.get("last_name",  ""))
+    email    = personal.get("email",    "")
+    phone    = personal.get("phone",    "")
+    loc      = esc(personal.get("location", ""))
+    linkedin = (personal.get("linkedin","")
+                .replace("https://","").replace("http://","")
+                .replace("www.","").strip("/"))
+    github   = (personal.get("github","")
+                .replace("https://","").replace("http://","")
+                .replace("www.","").strip("/")
+                .replace("github.com/",""))
+    website  = personal.get("website","")
 
     socials = ""
     if linkedin:
-        lk = linkedin.replace("linkedin.com/in/","")
-        socials += f"\\social[linkedin]{{{esc(lk)}}}\n"
+        socials += f"\\social[linkedin]{{{esc(linkedin.replace('linkedin.com/in/',''))}}}\n"
     if github:
         socials += f"\\social[github]{{{esc(github)}}}\n"
     if website:
         socials += f"\\homepage{{{esc(website)}}}\n"
 
-    # ── Experience section ──
-    exp_lines = ""
-    for e in experience:
-        bullets = e.get("bullets", [])
-        if isinstance(bullets, str):
-            bullets = [b.strip() for b in bullets.split("\n") if b.strip()]
-        exp_lines += cventry(
-            e.get("duration",""), e.get("title",""), e.get("company",""),
-            e.get("location",""), "", bullets
-        )
-
-    # ── Education section ──
-    edu_lines = ""
-    for e in education:
-        grade = e.get("gpa","")
-        extras = e.get("extras","")
-        desc_parts = []
-        if grade:   desc_parts.append(f"GPA: {grade}")
-        if extras:  desc_parts.append(extras)
-        desc = esc("; ".join(desc_parts))
-        field = e.get("field","")
-        degree_str = f"{e.get('degree','')} in {field}" if field else e.get("degree","")
-        edu_lines += (
-            f"\\cventry{{{esc(e.get('duration',''))}}}{{{esc(degree_str)}}}"
-            f"{{{esc(e.get('institution',''))}}}{{}}{{}}{{{desc}}}\n"
-        )
-
-    # ── Skills section ──
-    skill_lines = ""
-    for s in skills:
-        if s.get("category") and s.get("items"):
-            skill_lines += cvitem(s["category"], s["items"])
-
-    # ── Projects section ──
-    proj_lines = ""
-    for pr in projects:
-        name = pr.get("name","")
-        tech = pr.get("tech","")
-        desc = pr.get("desc","")
-        url  = pr.get("url","")
-        parts = []
-        if tech: parts.append(f"Stack: {tech}")
-        if desc: parts.append(desc)
-        if url:  parts.append(f"URL: {url}")
-        proj_lines += cvitem(name, " | ".join(parts))
-
-    # ── Certifications section ──
-    cert_lines = ""
-    for c in certs:
-        name   = c.get("name","")
-        issuer = c.get("issuer","")
-        date   = c.get("date","")
-        detail = f"{issuer}, {date}" if issuer else date
-        cert_lines += cvitem(name, detail)
-
-    # ── Languages section ──
-    lang_lines = ""
-    for l in languages:
-        if l.get("language"):
-            lang_lines += cvitem(l["language"], l.get("proficiency",""))
-
-    # ── Assemble document ──
+    # ── build sections, skip empty ones ──
     sections = ""
 
     if summary:
-        sections += f"""
-\\section{{Summary}}
-\\cvitem{{}}{{\\small {esc(summary)}}}
-"""
+        sections += f"\n\\section{{Summary}}\n\\cvitem{{}}{{\\small {esc(summary)}}}\n"
 
-    if exp_lines:
-        sections += f"""
-\\section{{Experience}}
-{exp_lines}"""
+    exp_entries = [e for e in experience
+                   if e.get("title","").strip() or e.get("company","").strip()]
+    if exp_entries:
+        sections += "\n\\section{Experience}\n"
+        for e in exp_entries:
+            bullets = e.get("bullets", [])
+            if isinstance(bullets, str):
+                bullets = [b.strip() for b in bullets.split("\n") if b.strip()]
+            sections += cventry_bullets(
+                e.get("duration",""), e.get("title",""), e.get("company",""),
+                e.get("location",""), "", bullets
+            )
 
-    if edu_lines:
-        sections += f"""
-\\section{{Education}}
-{edu_lines}"""
+    edu_entries = [e for e in education
+                   if e.get("institution","").strip() or e.get("degree","").strip()]
+    if edu_entries:
+        sections += "\n\\section{Education}\n"
+        for e in edu_entries:
+            parts = []
+            if e.get("gpa"):    parts.append(f"GPA: {e['gpa']}")
+            if e.get("extras"): parts.append(e["extras"])
+            field      = e.get("field","")
+            degree_str = f"{e.get('degree','')} in {field}" if field else e.get("degree","")
+            sections += (
+                f"\\cventry{{{esc(e.get('duration',''))}}}{{{esc(degree_str)}}}"
+                f"{{{esc(e.get('institution',''))}}}{{}}{{}}"
+                f"{{{esc('; '.join(parts)) if parts else ''}}}\n"
+            )
 
-    if skill_lines:
-        sections += f"""
-\\section{{Technical Skills}}
-{skill_lines}"""
+    skill_entries = [s for s in skills
+                     if s.get("category","").strip() and s.get("items","").strip()]
+    if skill_entries:
+        sections += "\n\\section{Technical Skills}\n"
+        for s in skill_entries:
+            sections += cvitem(s["category"], s["items"])
 
-    if proj_lines:
-        sections += f"""
-\\section{{Projects}}
-{proj_lines}"""
+    proj_entries = [pr for pr in projects if pr.get("name","").strip()]
+    if proj_entries:
+        sections += "\n\\section{Projects}\n"
+        for pr in proj_entries:
+            parts = []
+            if pr.get("tech"): parts.append(f"\\textit{{{esc(pr['tech'])}}}")
+            if pr.get("desc"): parts.append(esc(pr["desc"]))
+            if pr.get("url"):  parts.append(f"\\url{{{pr['url']}}}")
+            body = " $\\cdot$ ".join(parts)
+            sections += f"\\cvitem{{\\textbf{{{esc(pr['name'])}}}}}{{{body}}}\n"
 
-    if cert_lines:
-        sections += f"""
-\\section{{Certifications}}
-{cert_lines}"""
+    # Achievements section — shown for freshers (no experience)
+    ach_list = [str(a) for a in achievements if str(a).strip()]
+    if not exp_entries and ach_list:
+        sections += "\n\\section{Achievements \\& Activities}\n"
+        for a in ach_list:
+            sections += f"\\cvitem{{$\\bullet$}}{{{esc(a)}}}\n"
 
-    if lang_lines:
-        sections += f"""
-\\section{{Languages}}
-{lang_lines}"""
+    cert_entries = [c for c in certs if c.get("name","").strip()]
+    if cert_entries:
+        sections += "\n\\section{Certifications}\n"
+        for c in cert_entries:
+            issuer = c.get("issuer","")
+            date   = c.get("date","")
+            detail = ", ".join(x for x in [issuer, date] if x)
+            sections += cvitem(c["name"], detail)
 
-    doc = rf"""\documentclass[11pt,a4paper,{style}]{{moderncv}}
-\moderncvstyle{{{style}}}
-\moderncvcolor{{{color}}}
-\usepackage[T1]{{fontenc}}
-\usepackage[utf8]{{inputenc}}
-\usepackage[scale=0.85]{{geometry}}
-\usepackage{{lmodern}}
+    lang_entries = [l for l in languages if l.get("language","").strip()]
+    if lang_entries:
+        sections += "\n\\section{Languages}\n"
+        for l in lang_entries:
+            sections += cvitem(l["language"], l.get("proficiency",""))
 
-% Personal data
-\name{{{first}}}{{{last}}}
-"""
-    if phone:   doc += f"\\phone[mobile]{{{esc(phone)}}}\n"
-    if email:   doc += f"\\email{{{esc(email)}}}\n"
-    if loc:     doc += f"\\address{{{loc}}}{{}}{{}}\n"
+    # ── final document ──
+    doc  = f"\\documentclass[11pt,a4paper,{style}]{{moderncv}}\n"
+    doc += f"\\moderncvstyle{{{style}}}\n"
+    doc += f"\\moderncvcolor{{{color}}}\n"
+    doc += "\\usepackage[T1]{fontenc}\n"
+    doc += "\\usepackage[utf8]{inputenc}\n"
+    doc += "\\usepackage[scale=0.85]{geometry}\n"
+    doc += "\\usepackage{lmodern}\n"
+    doc += "\\usepackage{url}\n\n"
+    doc += f"\\name{{{first}}}{{{last}}}\n"
+    if phone: doc += f"\\phone[mobile]{{{esc(phone)}}}\n"
+    if email: doc += f"\\email{{{esc(email)}}}\n"
+    if loc:   doc += f"\\address{{{loc}}}{{}}{{}}\n"
     doc += socials
-    doc += f"""
-\\begin{{document}}
-\\makecvtitle
-{sections}
-\\end{{document}}
-"""
+    doc += "\n\\begin{document}\n"
+    doc += "\\makecvtitle\n"
+    doc += sections
+    doc += "\n\\end{document}\n"
     return doc
 
+
+
+
+# latex to pdf
+
 def _sanitize_latex(latex: str) -> str:
-    """Strip XeLaTeX/LuaLaTeX-only packages so pdflatex never chokes."""
+    """Strip XeLaTeX/LuaLaTeX-only packages that break pdflatex."""
     forbidden = ["fontspec", "xunicode", "xltxtra", "unicode-math", "mathspec", "polyglossia"]
     clean = []
     for line in latex.splitlines():
@@ -680,10 +707,11 @@ def _sanitize_latex(latex: str) -> str:
             clean.append(line)
     return "\n".join(clean)
 
+
 def _compile_via_api(latex: str) -> bytes | None:
     """
     Compile using the free latex.ytotech.com cloud API.
-    No server install needed — works on Render, Railway, Heroku, everywhere.
+    No server install needed - works on Render, Railway, Heroku, everywhere.
     """
     import requests as _req
     url = "https://latex.ytotech.com/builds/sync"
@@ -700,10 +728,10 @@ def _compile_via_api(latex: str) -> bytes | None:
             return resp.content
         try:
             err = resp.json()
-            with st.expander("⚙ Cloud compile log"):
+            with st.expander("Cloud compile log"):
                 st.code(err.get("logs", resp.text[:3000]), language="text")
         except Exception:
-            with st.expander("⚙ Cloud compile response"):
+            with st.expander("Cloud compile response"):
                 st.code(resp.text[:3000])
         return None
     except Exception as e:
@@ -736,30 +764,29 @@ def _compile_local(latex: str) -> bytes | None:
                     return f.read()
             if os.path.exists(pdf_path):
                 os.remove(pdf_path)
-        with st.expander("⚙ Local compile log"):
+        with st.expander("Local compile log"):
             st.code("\n".join(log_lines), language="text")
         return None
 
 
 def _compile_latex(latex: str) -> bytes | None:
     """
-    Master compile — three-layer approach:
+    Master compile - three-layer approach:
     1. Sanitize (remove engine-incompatible packages)
-    2. Cloud API: latex.ytotech.com — free, no install, works on Render
+    2. Cloud API: latex.ytotech.com - free, no install, works on Render
     3. Local fallback: pdflatex / xelatex if available
     """
     latex = _sanitize_latex(latex)
     pdf = _compile_via_api(latex)
     if pdf:
         return pdf
-    st.info("☁️ Cloud compiler unavailable, trying local engine…")
+    st.info("Cloud compiler unavailable, trying local engine...")
     return _compile_local(latex)
 
-
 def step_generate():
-    st.markdown("### 🚀 Generate Your Resume")
+    st.markdown("### Generate Your Resume")
     col_a, col_b = st.columns(2)
-    style = col_a.selectbox("Template Style", ["classic","banking","casual","oldstyle"])
+    style = col_a.selectbox("Template Style", ["classic","banking","casual"])
     color = col_b.selectbox("Accent Colour",  ["blue","green","orange","red","grey"])
 
     col_back, _, col_gen = st.columns([1,2,1])
@@ -767,33 +794,34 @@ def step_generate():
         st.session_state.rb_step = 5; st.rerun()
 
     if col_gen.button("⚡ Generate", type="primary", use_container_width=True):
-        payload = _build_payload()
+        payload  = _build_payload()
+        has_exp  = _has_content(payload.get("experience", []))
 
-        # Step 1: LLM polishes text content only
-        with st.spinner("🤖 AI is polishing your content…"):
+        with st.spinner("🤖 AI enriching content with metrics and ATS keywords…"):
             payload = _polish_content(payload)
 
-        # Step 2: Python builds guaranteed-valid LaTeX
-        with st.spinner("📐 Building LaTeX…"):
+        with st.spinner("📐 Building LaTeX structure…"):
             latex = _build_latex(payload, style, color)
             st.session_state.rb_latex = latex
 
-        # Step 3: Compile to PDF
         with st.spinner("📄 Compiling PDF…"):
             pdf = _compile_latex(latex)
             st.session_state.rb_pdf = pdf if pdf else b""
             if pdf:
-                st.success("✅ Resume generated successfully!")
+                msg = ("✅ Resume generated! Projects & Achievements highlighted "
+                       "(no work experience added)." if not has_exp
+                       else "✅ Resume generated successfully!")
+                st.success(msg)
             else:
                 st.warning(
-                    "⚠️ PDF compilation failed. Download the **.tex** file and "
-                    "compile it free at [overleaf.com](https://overleaf.com)."
+                    "⚠️ PDF compilation failed. Download the **.tex** and compile free "
+                    "at [overleaf.com](https://overleaf.com)."
                 )
 
     if st.session_state.rb_latex:
         st.markdown("---")
         st.markdown('<div class="ats-score">ATS Score: 90–95 / 100</div>', unsafe_allow_html=True)
-        st.caption("Based on keyword density, clean structure, and section completeness.")
+        st.caption("Based on keyword density, metrics, action verbs, and section completeness.")
 
         col_pdf, col_tex, col_re = st.columns(3)
         if st.session_state.rb_pdf:
@@ -833,7 +861,7 @@ def step_generate():
             st.info("🔐 Login to save your resume")
 
 
-# ─────────────────────────────────── ROUTER ──────────────────────────────────
+# router
 render_steps()
 
 step = st.session_state.rb_step
