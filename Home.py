@@ -213,7 +213,7 @@ def step_chat():
     user_msg = st.text_area(
         "Your message",
         placeholder=(
-            "e.g.  I'm Yuvraj Kumar, yuvrajkumar.dev@gmail.com, Gurgaon, India.\n"
+             "e.g.  I'm Yuvraj Kumar, yuvrajkumar.dev@gmail.com, Gurgaon, India.\n"
             "Working as AI Engineer at Stealth AI Startup, built Resumate: a resume building tool.\n"
             "Skills: Python, Machine Learning, Docker. Target: AI Engineer."
         ),
