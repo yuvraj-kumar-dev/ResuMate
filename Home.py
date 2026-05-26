@@ -66,7 +66,7 @@ st.markdown("""
             unsafe_allow_html=True)
 
 if st.button("🎯 Tailor for a Job →", type="primary"):
-    st.switch_page("pages/jd_tailor.py")
+    st.switch_page("pages/JD_Tailor.py")
 
 if user:
     st.badge(f"Logged in as {user.email}")
