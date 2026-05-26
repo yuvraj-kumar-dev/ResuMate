@@ -135,7 +135,7 @@ git push origin feature/your-feature-name
 
 ## 📄 License
 
-MIT License - see [LICENSE](https://claude.ai/chat/LICENSE) for details. Free to use, modify, and distribute.
+MIT License - Free to use, modify, and distribute.
 
 ----------
 
