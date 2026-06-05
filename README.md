@@ -9,6 +9,8 @@
 
 [**Try it live**](https://resu-mate.onrender.com/) · [**Report a Bug**](https://github.com/yuvraj-kumar-dev/ResuMate/issues) · [**Request a Feature**](https://github.com/yuvraj-kumar-dev/ResuMate/issues)
 
+[![753shots-so.png](https://i.postimg.cc/c4bvhvBd/753shots-so.png)](https://postimg.cc/Mv1ZKKLL)
+
 </div>
 
 ----------
