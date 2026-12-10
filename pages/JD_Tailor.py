@@ -169,12 +169,12 @@ for k, v in _JD_DEFAULTS.items():
         st.session_state[k] = v
 
 # ─────────────────────────────────── LLM ─────────────────────────────────────
-def llm_call(prompt: str, model: str = "llama-3.3-70b-versatile") -> str:
+def llm_call(prompt: str, model: str = "openai/gpt-oss-120b") -> str:
     try:
         return ChatGroq(model=model).invoke(prompt).content
     except Exception:
         try:
-            return ChatGroq(model="llama-3.1-8b-instant").invoke(prompt).content
+            return ChatGroq(model="openai/gpt-oss-20b").invoke(prompt).content
         except Exception as e:
             return f"ERROR: {e}"
 
@@ -799,11 +799,11 @@ def step_profile():
             for m in st.session_state.jt_chat
         )
         with st.spinner("Extracting your profile…"):
-            ai_reply = llm_call(f"{CHAT_SYSTEM}\n\nConversation:\n{history_text}", model="llama-3.1-8b-instant")
+            ai_reply = llm_call(f"{CHAT_SYSTEM}\n\nConversation:\n{history_text}", model="openai/gpt-oss-20b")
             st.session_state.jt_chat.append({"role": "assistant", "content": ai_reply})
             all_user = "\n".join(m["content"] for m in st.session_state.jt_chat if m["role"] == "user")
             try:
-                raw = llm_call(EXTRACT_PROMPT.format(user_input=all_user), model="llama-3.1-8b-instant").strip()
+                raw = llm_call(EXTRACT_PROMPT.format(user_input=all_user), model="openai/gpt-oss-20b").strip()
                 raw = re.sub(r"^```[a-z]*\n?", "", raw)
                 raw = re.sub(r"\n?```$", "", raw).strip()
                 data = json.loads(raw)
@@ -986,7 +986,7 @@ def step_tailor():
                     resume_json=json.dumps(original, indent=2),
                     seniority=seniority,
                 )
-                raw = llm_call(prompt, model="llama-3.3-70b-versatile")
+                raw = llm_call(prompt, model="openai/gpt-oss-120b")
                 raw = re.sub(r"^```[a-z]*\n?", "", raw.strip())
                 raw = re.sub(r"\n?```$", "", raw).strip()
                 # Handle truncated JSON gracefully

@@ -211,7 +211,7 @@ prompt = PromptTemplate(
 
 
 def get_llm_response(prompt_text):
-    llm = ChatGroq(model='llama-3.1-8b-instant')
+    llm = ChatGroq(model='openai/gpt-oss-20b')
     res = llm.invoke(prompt_text)
     return res.content
 

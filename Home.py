@@ -144,7 +144,7 @@ for k, v in _DEFAULTS.items():
 
 # LLM
 def llm_call(prompt: str) -> str:
-    llm = ChatGroq(model="llama-3.1-8b-instant")
+    llm = ChatGroq(model="openai/gpt-oss-20b")
     return llm.invoke(prompt).content
 
 # steps
