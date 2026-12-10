@@ -5,7 +5,7 @@
 
 **AI-powered resume builder & job-tailoring tool -> from paste to PDF in 30 seconds**
 
-[![Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Live%20Demo-resumate.onrender.com-6366f1?style=flat-square)](https://resu-mate.onrender.com/) [![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org/) [![Streamlit](https://img.shields.io/badge/Streamlit-1.x-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/) [![Groq](https://img.shields.io/badge/Groq-LLaMA%203.3-F54E00?style=flat-square)](https://groq.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](https://claude.ai/chat/LICENSE) [![Stars](https://img.shields.io/github/stars/yuvraj-kumar-dev/ResuMate?style=flat-square&color=fbbf24)](https://github.com/yuvraj-kumar-dev/ResuMate/stargazers)
+[![Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Live%20Demo-resumate.onrender.com-6366f1?style=flat-square)](https://resu-mate.onrender.com/) [![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org/) [![Streamlit](https://img.shields.io/badge/Streamlit-1.x-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/) [![Groq](https://img.shields.io/badge/Groq-openai/gpt-F54E00?style=flat-square)](https://groq.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](https://claude.ai/chat/LICENSE) [![Stars](https://img.shields.io/github/stars/yuvraj-kumar-dev/ResuMate?style=flat-square&color=fbbf24)](https://github.com/yuvraj-kumar-dev/ResuMate/stargazers)
 
 [**Try it live**](https://resu-mate.onrender.com/) · [**Report a Bug**](https://github.com/yuvraj-kumar-dev/ResuMate/issues) · [**Request a Feature**](https://github.com/yuvraj-kumar-dev/ResuMate/issues) · [**Dev Log**](DEVLOG.md)
 
@@ -59,7 +59,7 @@ No signup required. No paywalls. Just fast, smart resumes.
 | Layer | Technology |
 |---|---|
 | Frontend | [Streamlit](https://streamlit.io) |
-| LLM | [Groq](https://groq.com) LLaMA 3.3 70B (tailoring) + LLaMA 3.1 8B (chat) |
+| LLM | [Groq](https://groq.com) openai/gpt-oss-120b (tailoring) + openai/gpt-oss-20b (chat) |
 | LLM Framework | [LangChain](https://langchain.com) |
 | PDF Compilation | [latex.ytotech.com](https://latex.ytotech.com) (cloud) + local pdflatex fallback |
 | LaTeX Template | [moderncv](https://ctan.org/pkg/moderncv) |
